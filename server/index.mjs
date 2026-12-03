@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -812,6 +813,350 @@ async function generateWithGemini({ apiKey, model, prompt }) {
   }
   return extractJsonFromText(outputText);
 }
+
+const USERS_FILE = path.join(__dirname, 'users.json');
+const activeSessions = new Map();
+const pendingResets = new Map();
+const RESET_CODE_TTL_MS = 10 * 60 * 1000;
+const MAX_RESET_ATTEMPTS = 5;
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedHash) {
+  const parts = String(storedHash || '').split(':');
+  if (parts.length !== 2) return false;
+  const [salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  const actualBuf = crypto.scryptSync(String(password), salt, 64);
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  if (actualBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+function sanitizePublicUser(user) {
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    provider: user.provider === 'facebook' ? 'facebook' : 'gmail',
+    authMethod: user.passwordHash ? 'password' : 'social',
+  };
+}
+
+async function loadUsers() {
+  try {
+    const raw = await fs.readFile(USERS_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveUsers(users) {
+  await fs.writeFile(USERS_FILE, JSON.stringify(users, null, 2), 'utf-8');
+}
+
+function createSessionToken(email) {
+  const token = `ks_${crypto.randomBytes(24).toString('base64url')}`;
+  activeSessions.set(token, { email: normalizeEmail(email), createdAt: Date.now() });
+  return token;
+}
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { fullName, email, password, provider } = req.body || {};
+    const cleanName = String(fullName || '').trim();
+    const cleanEmail = normalizeEmail(email);
+    const cleanPass = String(password || '').trim();
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលឈ្មោះពេញ (យ៉ាងតិច ២ តួអក្សរ)!',
+      });
+    }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលអ៊ីមែល Gmail ឱ្យបានត្រឹមត្រូវ!',
+      });
+    }
+    if (cleanPass.length < 6) {
+      return res.status(400).json({
+        success: false,
+        error: 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ!',
+      });
+    }
+
+    const users = await loadUsers();
+    const existing = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        error: 'អ៊ីមែលនេះបានចុះឈ្មោះរួចហើយ! សូមប្រើ Login ឬ ភ្លេចពាក្យសម្ងាត់។',
+      });
+    }
+
+    const newUser = {
+      id: `usr_${crypto.randomUUID()}`,
+      fullName: cleanName,
+      email: cleanEmail,
+      provider: provider === 'facebook' ? 'facebook' : 'gmail',
+      passwordHash: hashPassword(cleanPass),
+      createdAt: new Date().toISOString(),
+    };
+    users.push(newUser);
+    await saveUsers(users);
+
+    const token = createSessionToken(newUser.email);
+    res.json({
+      success: true,
+      token,
+      user: sanitizePublicUser(newUser),
+      message: 'ចុះឈ្មោះគណនីថ្មីបានជោគជ័យ!',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    const cleanEmail = normalizeEmail(email);
+    const cleanPass = String(password || '').trim();
+
+    if (!isValidEmail(cleanEmail) || !cleanPass) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់ឱ្យបានត្រឹមត្រូវ!',
+      });
+    }
+
+    const users = await loadUsers();
+    const user = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'រកមិនឃើញគណនីប្រើអ៊ីមែលនេះទេ! សូមចុច «ចុះឈ្មោះថ្មី» ជាមុនសិន។',
+      });
+    }
+    if (!user.passwordHash) {
+      return res.status(400).json({
+        success: false,
+        error: 'គណនីនេះភ្ជាប់តាម Gmail/Facebook — សូមចុចប៊ូតុង Continue with Gmail / Facebook ឬប្រើ «ភ្លេចពាក្យសម្ងាត់»!',
+      });
+    }
+    if (!verifyPassword(cleanPass, user.passwordHash)) {
+      return res.status(401).json({
+        success: false,
+        error: 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!',
+      });
+    }
+
+    const token = createSessionToken(user.email);
+    res.json({
+      success: true,
+      token,
+      user: sanitizePublicUser(user),
+      message: 'ចូលប្រើប្រាស់បានជោគជ័យ!',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/social', async (req, res) => {
+  try {
+    const { fullName, email, provider } = req.body || {};
+    const cleanName = String(fullName || '').trim();
+    const cleanEmail = normalizeEmail(email);
+    const cleanProvider = provider === 'facebook' ? 'facebook' : 'gmail';
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលឈ្មោះគណនី (យ៉ាងតិច ២ តួអក្សរ)!',
+      });
+    }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលអ៊ីមែលឱ្យបានត្រឹមត្រូវ!',
+      });
+    }
+
+    const users = await loadUsers();
+    let user = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+    if (user && user.passwordHash) {
+      return res.status(400).json({
+        success: false,
+        error: 'អ៊ីមែលនេះបានចុះឈ្មោះដោយប្រើពាក្យសម្ងាត់! សូម Login ដោយបញ្ចូលពាក្យសម្ងាត់។',
+      });
+    }
+    if (!user) {
+      user = {
+        id: `usr_${crypto.randomUUID()}`,
+        fullName: cleanName,
+        email: cleanEmail,
+        provider: cleanProvider,
+        passwordHash: '',
+        createdAt: new Date().toISOString(),
+      };
+      users.push(user);
+    } else {
+      user.fullName = cleanName;
+      user.provider = cleanProvider;
+    }
+    await saveUsers(users);
+
+    const token = createSessionToken(user.email);
+    res.json({
+      success: true,
+      token,
+      user: sanitizePublicUser(user),
+      message: `ភ្ជាប់គណនី ${cleanProvider === 'facebook' ? 'Facebook' : 'Gmail'} បានជោគជ័យ!`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const cleanEmail = normalizeEmail(req.body?.email);
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលអ៊ីមែលឱ្យបានត្រឹមត្រូវ!',
+      });
+    }
+
+    const users = await loadUsers();
+    const user = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'មិនទាន់មានគណនីចុះឈ្មោះដោយអ៊ីមែលនេះទេ!',
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    pendingResets.set(cleanEmail, {
+      code,
+      expiresAt: Date.now() + RESET_CODE_TTL_MS,
+      attempts: 0,
+    });
+
+    console.log('');
+    console.log('============================================================');
+    console.log(`[Auth Reset] Account: ${user.fullName} (${cleanEmail})`);
+    console.log(`[Auth Reset] Verification Code: ${code} (valid for 10 minutes)`);
+    console.log('============================================================');
+    console.log('');
+
+    res.json({
+      success: true,
+      mode: 'server',
+      message: 'លេខកូដផ្ទៀងផ្ទាត់ ៦ ខ្ទង់ត្រូវបានបង្ហាញក្នុងផ្ទាំង Server Console / Terminal (សុពលភាព ១០ នាទី)។',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { email, resetCode, newPassword } = req.body || {};
+    const cleanEmail = normalizeEmail(email);
+    const cleanCode = String(resetCode || '').trim();
+    const cleanPass = String(newPassword || '').trim();
+
+    if (!isValidEmail(cleanEmail) || !cleanCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'សូមបញ្ចូលអ៊ីមែល និងលេខកូដផ្ទៀងផ្ទាត់ ៦ ខ្ទង់!',
+      });
+    }
+    if (cleanPass.length < 6) {
+      return res.status(400).json({
+        success: false,
+        error: 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៦ តួអក្សរ!',
+      });
+    }
+
+    const pending = pendingResets.get(cleanEmail);
+    if (!pending || Date.now() > pending.expiresAt) {
+      pendingResets.delete(cleanEmail);
+      return res.status(400).json({
+        success: false,
+        error: 'លេខកូដផ្ទៀងផ្ទាត់ផុតកំណត់ ឬមិនត្រឹមត្រូវ! សូមស្នើសុំលេខកូដថ្មី។',
+      });
+    }
+
+    const codeBuf = Buffer.from(cleanCode, 'utf-8');
+    const expectedBuf = Buffer.from(pending.code, 'utf-8');
+    const codeMatches =
+      codeBuf.length === expectedBuf.length && crypto.timingSafeEqual(codeBuf, expectedBuf);
+
+    if (!codeMatches) {
+      pending.attempts += 1;
+      if (pending.attempts >= MAX_RESET_ATTEMPTS) {
+        pendingResets.delete(cleanEmail);
+        return res.status(400).json({
+          success: false,
+          error: 'បញ្ចូលលេខកូដខុសច្រើនដងពេក! សូមស្នើសុំលេខកូដថ្មី។',
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        error: 'លេខកូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ!',
+      });
+    }
+
+    const users = await loadUsers();
+    const user = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'រកមិនឃើញគណនីទេ!' });
+    }
+
+    user.passwordHash = hashPassword(cleanPass);
+    await saveUsers(users);
+    pendingResets.delete(cleanEmail);
+
+    const token = createSessionToken(user.email);
+    res.json({
+      success: true,
+      token,
+      user: sanitizePublicUser(user),
+      message: 'បានកំណត់ពាក្យសម្ងាត់ថ្មីដោយជោគជ័យ!',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (token) {
+    activeSessions.delete(token);
+  }
+  res.json({ success: true });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({

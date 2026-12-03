@@ -5,6 +5,7 @@ dist/
 .DS_Store
 scratch/
 server/auth.json
+server/users.json
 *.auth.json
 
 

@@ -22,29 +22,14 @@ import { Sidebar } from './components/Sidebar';
 import { TopicCreator } from './components/TopicCreator';
 import { ProjectStudio } from './components/ProjectStudio';
 import { SettingsModal } from './components/SettingsModal';
-import { RegisterModal, type RegisteredProfile } from './components/RegisterModal';
+import { AuthScreen } from './components/AuthScreen';
+import {
+  getCurrentAuthUser,
+  logoutAccount,
+  type AuthUser,
+} from './api/auth';
 
 const STORAGE_KEY_CONFIG = 'khmer_storyboard_ai_config_v2';
-const STORAGE_KEY_UI_PROFILE = 'khmer_storyboard_ui_profile_v1';
-
-function loadUiProfile(): RegisteredProfile | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_UI_PROFILE);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<RegisteredProfile>;
-      if (parsed.fullName && parsed.email) {
-        return {
-          fullName: parsed.fullName,
-          email: parsed.email,
-          provider: parsed.provider === 'facebook' ? 'facebook' : 'gmail',
-        };
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
 
 const DEFAULT_AI_CONFIG: AiProviderConfig = {
   provider: 'ollama',
@@ -134,8 +119,7 @@ export const App: React.FC = () => {
   const [hasEnvApiKey, setHasEnvApiKey] = useState(false);
   const [aiConfig, setAiConfig] = useState<AiProviderConfig>(loadInitialConfig);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [registerOpen, setRegisterOpen] = useState(false);
-  const [registeredProfile, setRegisteredProfile] = useState<RegisteredProfile | null>(loadUiProfile);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(getCurrentAuthUser);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -352,25 +336,10 @@ export const App: React.FC = () => {
     showToast(`បានប្ដូរទៅប្រើ ${nextConfig.provider.toUpperCase()} (${nextConfig.model})`);
   };
 
-  const handleRegisterSuccess = (profile: RegisteredProfile) => {
-    setRegisteredProfile(profile);
-    try {
-      window.localStorage.setItem(STORAGE_KEY_UI_PROFILE, JSON.stringify(profile));
-    } catch {
-      // ignore storage errors
-    }
-    const label = profile.provider === 'facebook' ? 'Facebook' : 'Gmail';
-    showToast(`ចុះឈ្មោះតាម ${label} ជោគជ័យ៖ ${profile.fullName}`);
-  };
-
-  const handleClearProfile = () => {
-    setRegisteredProfile(null);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY_UI_PROFILE);
-    } catch {
-      // ignore storage errors
-    }
-    showToast('បានសម្អាតព័ត៌មានគណនី UI');
+  const handleLogout = () => {
+    logoutAccount();
+    setCurrentUser(null);
+    showToast('បានចាកចេញពីគណនីដោយជោគជ័យ');
   };
 
   const isLocalOpenAI =
@@ -383,6 +352,20 @@ export const App: React.FC = () => {
     Boolean(aiConfig.apiKey.trim()) ||
     (aiConfig.provider === 'gemini' && hasEnvApiKey);
 
+  if (!currentUser) {
+    return (
+      <>
+        <AuthScreen
+          onAuthSuccess={(user, message) => {
+            setCurrentUser(user);
+            showToast(message || `ស្វាគមន៍ ${user.fullName}!`);
+          }}
+        />
+        {toast && <div className="toast-banner">{toast}</div>}
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       <Sidebar
@@ -391,7 +374,7 @@ export const App: React.FC = () => {
         selectedProjectId={currentProject?.id || null}
         provider={aiConfig.provider}
         isAiReady={isAiReady}
-        registeredProfile={registeredProfile}
+        currentUser={currentUser}
         onSelectCreator={() => {
           setErrorMessage(null);
           setActiveView('creator');
@@ -400,8 +383,7 @@ export const App: React.FC = () => {
         onDeleteProject={handleDeleteProject}
         onImportJson={handleImportJson}
         onOpenSettings={() => setSettingsOpen(true)}
-        onOpenRegister={() => setRegisterOpen(true)}
-        onClearProfile={handleClearProfile}
+        onLogout={handleLogout}
       />
 
       <main className="main-canvas">
@@ -442,12 +424,6 @@ export const App: React.FC = () => {
         hasEnvApiKey={hasEnvApiKey}
         onSave={handleSaveSettings}
         onClose={() => setSettingsOpen(false)}
-      />
-
-      <RegisterModal
-        isOpen={registerOpen}
-        onClose={() => setRegisterOpen(false)}
-        onRegisterSuccess={handleRegisterSuccess}
       />
 
       {toast && <div className="toast-banner">{toast}</div>}

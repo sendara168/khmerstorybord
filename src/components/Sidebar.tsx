@@ -8,12 +8,11 @@ import {
   Film,
   BookOpen,
   Clock,
-  UserPlus,
   User,
-  X,
+  LogOut,
 } from 'lucide-react';
 import type { AiProviderId, ProjectSummary } from '../types/storyboard';
-import type { RegisteredProfile } from './RegisterModal';
+import type { AuthUser } from '../api/auth';
 import { formatClock } from '../utils/exporters';
 
 interface SidebarProps {
@@ -22,14 +21,13 @@ interface SidebarProps {
   selectedProjectId: string | null;
   provider: AiProviderId;
   isAiReady: boolean;
-  registeredProfile?: RegisteredProfile | null;
+  currentUser: AuthUser;
   onSelectCreator: () => void;
   onSelectProject: (id: string) => void;
   onDeleteProject: (id: string) => void;
   onImportJson: (file: File) => void;
   onOpenSettings: () => void;
-  onOpenRegister: () => void;
-  onClearProfile: () => void;
+  onLogout: () => void;
 }
 
 const PROVIDER_SHORT: Record<AiProviderId, string> = {
@@ -46,14 +44,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedProjectId,
   provider,
   isAiReady,
-  registeredProfile,
+  currentUser,
   onSelectCreator,
   onSelectProject,
   onDeleteProject,
   onImportJson,
   onOpenSettings,
-  onOpenRegister,
-  onClearProfile,
+  onLogout,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -154,43 +151,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className={`status-dot ${isAiReady ? 'connected' : ''}`} />
         </button>
 
-        {registeredProfile ? (
-          <div className="sidebar-profile-pill">
-            <button
-              type="button"
-              className="sidebar-profile-main"
-              onClick={onOpenRegister}
-              title={`${registeredProfile.email} (${registeredProfile.provider})`}
-            >
-              <span className={`sidebar-profile-avatar ${registeredProfile.provider}`}>
-                <User size={13} />
-              </span>
-              <span className="sidebar-profile-text">
-                <strong>{registeredProfile.fullName}</strong>
-                <small>
-                  {registeredProfile.provider === 'facebook' ? 'Facebook' : 'Gmail'}
-                </small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="sidebar-profile-clear"
-              onClick={onClearProfile}
-              title="សម្អាតព័ត៌មានគណនី"
-            >
-              <X size={13} />
-            </button>
+        <div className="sidebar-profile-pill">
+          <div
+            className="sidebar-profile-main"
+            title={`${currentUser.email} (${currentUser.provider})`}
+          >
+            <span className={`sidebar-profile-avatar ${currentUser.provider}`}>
+              <User size={13} />
+            </span>
+            <span className="sidebar-profile-text">
+              <strong>{currentUser.fullName}</strong>
+              <small>
+                {currentUser.provider === 'facebook' ? 'Facebook' : 'Gmail'} • {currentUser.email}
+              </small>
+            </span>
           </div>
-        ) : (
           <button
             type="button"
-            className="btn-register-sidebar"
-            onClick={onOpenRegister}
+            className="sidebar-profile-clear"
+            onClick={onLogout}
+            title="ចាកចេញ (Logout)"
           >
-            <UserPlus size={16} />
-            <span>ចុះឈ្មោះ (Gmail / Facebook)</span>
+            <LogOut size={14} />
           </button>
-        )}
+        </div>
       </div>
     </aside>
   );
