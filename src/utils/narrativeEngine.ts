@@ -649,7 +649,9 @@ function pickDomainSeeds(topic: string, categoryId?: string): DomainPointSeed[] 
     cat.includes('psychology') ||
     cat.includes('motivation') ||
     cat.includes('philosophy') ||
-    cat.includes('health')
+    cat.includes('health') ||
+    cat.includes('short-quotes') ||
+    t.includes('ទ្រឹស្តី')
   ) {
     return DOMAIN_POINT_SEEDS.mindset;
   }
