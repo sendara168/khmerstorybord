@@ -1255,6 +1255,10 @@ ${topicPointsRule}
        - Deliver thrilling supernatural fantasy action combining ancient Khmer martial arts (Bokator / Yuthakun Khom) and sacred magic (Pali mantras, yantra tattoos, enchanted blades, holy amulets, element spells).
        - Portray epic battles between righteous practitioners (Master sorcerers, heroic warriors) and dark occult evils (witches, Pretas, Pisach, Ahp, Krahang, evil spirits).
        - Maintain deep respect for Khmer spiritual traditions, moral values of dharma overcoming adharma (ធម៌ឈ្នះអធម៌), and protecting villagers.
+     * When Topic or Category is Khmer Romance, Classic Novels & Nostalgic Dramas (ប្រលោមលោក, ស្នេហា, បុរាណ, អន្លង់អន្លោច, romance, novel):
+       - Craft deeply moving, poetic Cambodian romantic storytelling with authentic emotional depth (longing, devoted vows, class or family obstacles, tearful river-pier farewells, cherished keepsakes like embroidered scarves or palm-leaf letters).
+       - Portray authentic Cambodian settings (ancient Angkor/Lovek/Oudong palaces, wooden stilt villages, Sangkae/Mekong riverbanks at sunset, lotus ponds under moonlight, soft monsoon rain).
+       - Balance tender bittersweet emotion (អន្លង់អន្លោច) with meaningful moral reflection on loyalty, forgiveness, and cherishing loved ones.
    - Explain the "WHY" (Root causes, underlying psychological triggers, scientific, financial, or mechanical principles).
    - Explain the "HOW" (Concrete practical steps, clear rules of thumb, formulas, and actionable techniques viewers can use immediately).
    - Ground every concept in relatable Cambodian real-world analogies (coffee expenses, family bookkeeping, KHQR banking, small trade, agriculture, school life).

@@ -8,8 +8,12 @@ import {
   Film,
   BookOpen,
   Clock,
+  UserPlus,
+  User,
+  X,
 } from 'lucide-react';
 import type { AiProviderId, ProjectSummary } from '../types/storyboard';
+import type { RegisteredProfile } from './RegisterModal';
 import { formatClock } from '../utils/exporters';
 
 interface SidebarProps {
@@ -18,11 +22,14 @@ interface SidebarProps {
   selectedProjectId: string | null;
   provider: AiProviderId;
   isAiReady: boolean;
+  registeredProfile?: RegisteredProfile | null;
   onSelectCreator: () => void;
   onSelectProject: (id: string) => void;
   onDeleteProject: (id: string) => void;
   onImportJson: (file: File) => void;
   onOpenSettings: () => void;
+  onOpenRegister: () => void;
+  onClearProfile: () => void;
 }
 
 const PROVIDER_SHORT: Record<AiProviderId, string> = {
@@ -39,11 +46,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedProjectId,
   provider,
   isAiReady,
+  registeredProfile,
   onSelectCreator,
   onSelectProject,
   onDeleteProject,
   onImportJson,
   onOpenSettings,
+  onOpenRegister,
+  onClearProfile,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -143,6 +153,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span>AI: {PROVIDER_SHORT[provider] || provider}</span>
           <span className={`status-dot ${isAiReady ? 'connected' : ''}`} />
         </button>
+
+        {registeredProfile ? (
+          <div className="sidebar-profile-pill">
+            <button
+              type="button"
+              className="sidebar-profile-main"
+              onClick={onOpenRegister}
+              title={`${registeredProfile.email} (${registeredProfile.provider})`}
+            >
+              <span className={`sidebar-profile-avatar ${registeredProfile.provider}`}>
+                <User size={13} />
+              </span>
+              <span className="sidebar-profile-text">
+                <strong>{registeredProfile.fullName}</strong>
+                <small>
+                  {registeredProfile.provider === 'facebook' ? 'Facebook' : 'Gmail'}
+                </small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="sidebar-profile-clear"
+              onClick={onClearProfile}
+              title="សម្អាតព័ត៌មានគណនី"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn-register-sidebar"
+            onClick={onOpenRegister}
+          >
+            <UserPlus size={16} />
+            <span>ចុះឈ្មោះ (Gmail / Facebook)</span>
+          </button>
+        )}
       </div>
     </aside>
   );

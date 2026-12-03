@@ -3103,3 +3103,321 @@ select {
   box-shadow: 0 12px 28px -6px rgba(24, 22, 20, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
   transform: translateY(-2px) !important;
 }
+
+/* ==================== REGISTER MODAL (GMAIL / FACEBOOK UI) ==================== */
+.btn-register-sidebar {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.12);
+  color: #fbbf24;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-register-sidebar:hover {
+  background: rgba(217, 119, 6, 0.24);
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+
+.sidebar-profile-pill {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid #332d27;
+  background: #211e1b;
+}
+
+.sidebar-profile-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #e7e1d8;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-profile-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+  background: #d97706;
+}
+
+.sidebar-profile-avatar.facebook {
+  background: #1877f2;
+}
+
+.sidebar-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar-profile-text strong {
+  font-size: 0.79rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-profile-text small {
+  font-size: 0.69rem;
+  color: #a89f93;
+}
+
+.sidebar-profile-clear {
+  border: none;
+  background: transparent;
+  color: #92877a;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-profile-clear:hover {
+  background: rgba(225, 29, 72, 0.16);
+  color: #fda4af;
+}
+
+.register-modal-card {
+  max-width: 470px;
+}
+
+.register-modal-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.social-auth-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-social-google {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.btn-social-google:hover {
+  background: #f8fafc;
+  border-color: #c2c7d0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
+}
+
+.btn-social-facebook {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid #166fe5;
+  background: #1877f2;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(24, 119, 242, 0.25);
+}
+
+.btn-social-facebook:hover {
+  background: #166fe5;
+  box-shadow: 0 4px 12px rgba(24, 119, 242, 0.35);
+}
+
+.btn-social-facebook-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid #166fe5;
+  background: #1877f2;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-social-facebook-submit:hover {
+  background: #166fe5;
+}
+
+.register-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.register-divider::before,
+.register-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.register-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.register-form label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.register-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.register-input-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.register-input-wrap input {
+  width: 100%;
+  padding: 10px 38px 10px 36px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #fcfaf7;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.register-input-wrap input:focus {
+  outline: none;
+  border-color: var(--amber);
+  background: #ffffff;
+}
+
+.register-eye-btn {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.register-eye-btn:hover {
+  color: var(--text-main);
+}
+
+.register-ui-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.register-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.register-social-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #faf7f2;
+}
+
+.register-social-banner.facebook {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.register-social-banner.facebook svg {
+  background: #1877f2;
+  border-radius: 6px;
+  padding: 3px;
+  width: 24px;
+  height: 24px;
+}
+
+.register-social-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.register-social-banner strong {
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+
+.register-social-banner span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
